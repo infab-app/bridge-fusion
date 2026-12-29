@@ -4,7 +4,7 @@ from pathlib import Path
 
 ADDIN_NAME = "Bridge"
 COMPANY_NAME = "Infab"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 # Palette contract version. The web app turns off Fusion write actions below 2.
 PROTOCOL = 2
