@@ -1,6 +1,7 @@
 import json
 import logging
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Optional
@@ -23,6 +24,15 @@ class InfabClient:
     def session_key(self, value: Optional[str]):
         self._session_key = value
 
+    def _is_api_url(self, url: str) -> bool:
+        """True when the URL goes to the Infab API host (same scheme, host and port)."""
+        target = urllib.parse.urlsplit(url)
+        api = urllib.parse.urlsplit(self._api_url)
+        return (
+            target.scheme.lower() == api.scheme.lower()
+            and (target.netloc or "").lower() == (api.netloc or "").lower()
+        )
+
     def _request(
         self,
         method: str,
@@ -30,11 +40,17 @@ class InfabClient:
         body: Optional[bytes] = None,
         headers: Optional[dict] = None,
         timeout: int = config.HTTP_TIMEOUT,
+        send_auth: bool = True,
     ) -> tuple[int, bytes]:
-        hdrs = headers or {}
-        if self._session_key:
-            hdrs["Cookie"] = f"infab_bridgeAuth={self._session_key}"
+        # The session cookie and auth headers go only to the Infab API host.
+        # A presigned S3 URL (or any other host) never gets them.
+        hdrs = {
+            k: v for k, v in (headers or {}).items() if k.lower() not in ("cookie", "authorization")
+        }
         req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
+        if send_auth and self._session_key and self._is_api_url(url):
+            # An unredirected header is not copied to a redirect target.
+            req.add_unredirected_header("Cookie", f"infab_bridgeAuth={self._session_key}")
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.status, resp.read()
@@ -98,6 +114,7 @@ class InfabClient:
                 body=data,
                 headers={"Content-Type": content_type},
                 timeout=config.S3_UPLOAD_TIMEOUT,
+                send_auth=False,
             )
             if status < 300:
                 logger.info(f"Uploaded to S3: {path.name} ({len(data)} bytes)")

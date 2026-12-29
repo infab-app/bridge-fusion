@@ -139,6 +139,8 @@ def run(context):
 
         ui_components.create_ui(_app)
 
+        PaletteManager.instance().install_events(_app)
+
         schedule_update_check(_app, skip_if_just_updated=_update_applied)
 
     except Exception:
@@ -148,6 +150,11 @@ def run(context):
 
 def stop(context):
     try:
+        try:
+            PaletteManager.instance().uninstall_events()
+        except Exception:
+            pass
+
         PaletteManager.instance().destroy_all()
 
         try:

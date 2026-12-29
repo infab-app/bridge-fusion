@@ -4,7 +4,10 @@ from pathlib import Path
 
 ADDIN_NAME = "Bridge"
 COMPANY_NAME = "Infab"
-VERSION = "0.1.2"
+VERSION = "0.2.0"
+
+# Palette contract version. The web app turns off Fusion write actions below 2.
+PROTOCOL = 2
 
 ADDIN_DIR = Path(os.path.dirname(os.path.realpath(__file__)))
 
@@ -49,11 +52,13 @@ else:
 SESSION_FILE = _BASE_DIR / "session.json"
 SETTINGS_FILE = _BASE_DIR / "settings.json"
 TEMP_EXPORT_DIR = _BASE_DIR / "temp_exports"
+CAM_TEMP_DIR = TEMP_EXPORT_DIR / "cam"
 LOG_DIR = _BASE_DIR / "logs"
 
 # Update system
 CMD_CHECK_UPDATE = "bridge_check_update"
 CUSTOM_EVENT_UPDATE_CHECK = "Bridge_UpdateCheck"
+CUSTOM_EVENT_TASK_DONE = "Bridge_TaskDone"
 GITHUB_OWNER = "infab-app"
 GITHUB_REPO = "bridge-fusion"
 GITHUB_API_BASE = "https://api.github.com"
@@ -81,3 +86,26 @@ HTTP_TIMEOUT = 30
 
 # S3 upload timeout (seconds)
 S3_UPLOAD_TIMEOUT = 300
+
+# Model download timeout for open-file (seconds)
+DOWNLOAD_TIMEOUT = 300
+
+# Largest model that open-file downloads (bytes)
+MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024
+
+# Age after which the add-in deletes temp export, download and CAM folders (seconds)
+TEMP_MAX_AGE = 24 * 60 * 60
+
+# Age after which the outbox deletes a reply that the web app did not confirm (seconds)
+OUTBOX_MAX_AGE = 24 * 60 * 60
+
+# Toolpath generation timeout for CAM actions (seconds). A request can ask for up to the max.
+DEFAULT_TOOLPATH_TIMEOUT = 600
+MAX_TOOLPATH_TIMEOUT = 3600
+
+# Hosts of the presigned URLs that upload and open-file use (https only)
+FILE_URL_HOST_SUFFIXES = (".amazonaws.com",)
+
+# Hosts that open-url may open in the system browser (https only).
+# In DEV_MODE, http://localhost on any port also opens.
+OPEN_URL_HOSTS = ("console.infab.app", "docs.infab.app")

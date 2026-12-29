@@ -42,3 +42,42 @@ def secure_mkdir(path: Path):
 
 def secure_file_permissions(path: Path):
     os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+
+
+def allowed_file_url(url, host_suffixes) -> bool:
+    """True when the add-in may upload to or download from this URL.
+
+    Only https URLs on a host that ends with one of `host_suffixes` pass.
+    """
+    if not isinstance(url, str) or not url:
+        return False
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        _ = parsed.port
+    except ValueError:
+        return False
+    if parsed.scheme != "https" or parsed.username or parsed.password or not host:
+        return False
+    return any(host.endswith(suffix) for suffix in host_suffixes)
+
+
+def allowed_open_url(url, hosts, allow_localhost: bool = False) -> bool:
+    """True when open-url may open this URL in the system browser.
+
+    Only https URLs on `hosts` open. With `allow_localhost` (dev mode),
+    http://localhost on any port also opens.
+    """
+    if not isinstance(url, str) or not url or len(url) > 2000:
+        return False
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        _ = parsed.port
+    except ValueError:
+        return False
+    if parsed.username or parsed.password:
+        return False
+    if parsed.scheme == "https" and host in hosts:
+        return True
+    return allow_localhost and parsed.scheme == "http" and host == "localhost"
